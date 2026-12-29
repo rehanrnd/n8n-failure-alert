@@ -1,0 +1,74 @@
+{
+  "name": "Floit: Workflow Failure Alert",
+  "nodes": [
+    {
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Write the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const d = $input.first().json;\nconst ex = d.execution || {};\nconst tr = d.trigger || {};\nconst name = (d.workflow && d.workflow.name) || 'Unknown workflow';\nconst error = (ex.error && ex.error.message) || (tr.error && tr.error.message) || 'No error message';\nreturn [{ json: {\n  subject: 'Workflow failed: ' + name,\n  body: [\n    'Workflow: ' + name,\n    'Failed node: ' + (ex.lastNodeExecuted || 'trigger'),\n    'Error: ' + error.slice(0, 500),\n    'Run: ' + (ex.url || 'not saved'),\n  ].join('\\n'),\n} }];"
+      }
+    },
+    {
+      "name": "Email the owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Email the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
